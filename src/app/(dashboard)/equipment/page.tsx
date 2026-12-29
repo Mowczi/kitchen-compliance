@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { connection } from 'next/server'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
+import { translateCategory } from '@/lib/i18n'
+
 
 export type EquipmentRecord = {
   id: string
@@ -327,7 +329,7 @@ export default async function EquipmentPage({
                         {locName}
                       </a>
                     </td>
-                    <td className="px-6 py-4 text-muted">{eq.category || t.general}</td>
+                    <td className="px-6 py-4 text-muted">{eq.category ? translateCategory(eq.category, lang) : t.general}</td>
                     <td className="px-6 py-4 text-muted">
                       <div>{eq.serial_number || t.noSn}</div>
                       <div className="text-xs text-muted/70">{eq.vendor || t.noVendor}</div>

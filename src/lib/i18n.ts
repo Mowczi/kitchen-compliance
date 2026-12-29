@@ -163,3 +163,42 @@ export function getLangFromCookie(cookieValue?: string): Language {
   }
   return 'en';
 }
+
+const categoryMapPl: Record<string, string> = {
+  Ventilation: 'Wentylacja',
+  Refrigeration: 'Chłodnictwo',
+  Gas: 'Instalacje gazowe',
+  'Fire Safety': 'PPOŻ',
+  'Sanitary / Pest Control': 'Sanepid / DDD',
+  Electrical: 'Elektryka',
+  Plumbing: 'Hydraulika',
+  Other: 'Inne',
+};
+
+const statusMapPl: Record<string, string> = {
+  Compliant: 'Zgodny',
+  Operational: 'Zgodny',
+  completed: 'Zgodny',
+  Overdue: 'Zaległy',
+  overdue: 'Zaległy',
+  Attention: 'Wymaga uwagi',
+  'Expiring Soon': 'Wygasa wkrótce',
+  scheduled: 'Zaplanowany',
+  'Due Today': 'Termin dzisiaj',
+};
+
+export function translateCategory(category: string | null | undefined, lang: Language): string {
+  if (!category) return '';
+  if (lang === 'pl') {
+    return categoryMapPl[category] ?? category;
+  }
+  return category;
+}
+
+export function translateStatus(status: string | null | undefined, lang: Language): string {
+  if (!status) return '';
+  if (lang === 'pl') {
+    return statusMapPl[status] ?? status;
+  }
+  return status;
+}
