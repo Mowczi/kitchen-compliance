@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavIcon } from "@/components/shell/icons";
 import { translations, type Language } from "@/lib/i18n";
+import { navItems as baseNavItems } from "@/components/shell/nav";
 
 type SidebarProps = {
   open: boolean;
@@ -20,12 +21,24 @@ export function Sidebar({ open, onNavigate, lang = 'en' }: SidebarProps) {
   const pathname = usePathname();
   const m = translations[lang].menu;
 
+  const contractorsBase = baseNavItems.find((i) => i.href === "/contractors");
+  const billingBase = baseNavItems.find((i) => i.href === "/billing");
   const navItems = [
     { href: "/", label: m.dashboard, icon: "dashboard" as const },
     { href: "/locations", label: m.locations, icon: "locations" as const },
     { href: "/equipment", label: m.equipmentTasks, icon: "equipment" as const },
     { href: "/documents", label: m.documents, icon: "documents" as const },
     { href: "/maintenance", label: m.maintenanceSchedule, icon: "maintenance" as const },
+    {
+      href: "/contractors",
+      label: m.contractors || contractorsBase?.label || "Contractors",
+      icon: "contractors" as const,
+    },
+    {
+      href: "/billing",
+      label: m.billing || billingBase?.label || "Billing & Plan",
+      icon: "billing" as const,
+    },
   ];
 
   return (

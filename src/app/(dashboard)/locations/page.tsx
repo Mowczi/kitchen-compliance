@@ -17,15 +17,6 @@ export type LocationRecord = {
   created_at?: string
 }
 
-const fallbackLocations: LocationRecord[] = [
-  { id: 'loc_waw_centrum', name: 'Warsaw Center', address: 'Marszalkowska 120', city: 'Warsaw', type: 'Main Restaurant', status: 'overdue' },
-  { id: 'loc_krk_kazimierz', name: 'Krakow Kazimierz', address: 'Szeroka 14', city: 'Krakow', type: 'Restaurant & Bar', status: 'overdue' },
-  { id: 'loc_wro_rynek', name: 'Wroclaw Market Square', address: 'Rynek 25', city: 'Wroclaw', type: 'Bistro', status: 'expiring' },
-  { id: 'loc_gdn_dlugi', name: 'Gdansk Long Market', address: 'Dlugi Targ 42', city: 'Gdansk', type: 'Seasonal Restaurant', status: 'expiring' },
-  { id: 'loc_poz_rynek', name: 'Poznan Old Market', address: 'Stary Rynek 10', city: 'Poznan', type: 'Restaurant', status: 'compliant' },
-  { id: 'loc_ldz_manufaktura', name: 'Lodz Manufaktura', address: 'Karskiego 5', city: 'Lodz', type: 'Food Court', status: 'compliant' },
-]
-
 async function addLocation(formData: FormData) {
   'use server'
 
@@ -38,6 +29,30 @@ async function addLocation(formData: FormData) {
   if (!name) return
 
   const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+
+  let maxLocations = 3
+  if (user) {
+    const { data: subscription } = await supabase
+      .from('subscriptions')
+      .select('max_locations, status')
+      .eq('user_id', user.id)
+      .single()
+
+    if (subscription?.max_locations != null) {
+      maxLocations = subscription.max_locations
+    }
+  }
+
+  const { count } = await supabase
+    .from('locations')
+    .select('*', { count: 'exact', head: true })
+
+  if ((count ?? 0) >= maxLocations) {
+    redirect('/billing?limit=true')
+  }
+
   const { error } = await supabase.from('locations').insert({
     name,
     address,
@@ -67,8 +82,7 @@ export default async function LocationsPage({
   const showAdd = resolvedSearchParams.add === 'true'
   const actionError = typeof resolvedSearchParams.error === 'string' ? resolvedSearchParams.error : null
 
-  let locations: LocationRecord[] = fallbackLocations
-  let isFromDatabase = false
+  let locations: LocationRecord[] = []
   let fetchErrorMsg: string | null = null
 
   try {
@@ -80,13 +94,12 @@ export default async function LocationsPage({
 
     if (error) {
       fetchErrorMsg = error.message
-    } else if (data && data.length > 0) {
+    } else if (data) {
       locations = data as LocationRecord[]
-      isFromDatabase = true
     }
   } catch (err: any) {
     fetchErrorMsg = err?.message || String(err)
-    console.warn('Supabase fetch failed, falling back to demo data:', err)
+    console.warn('Supabase fetch failed:', err)
   }
 
   return (
@@ -111,10 +124,7 @@ export default async function LocationsPage({
         </div>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center rounded-md bg-card px-3 py-1.5 text-xs font-medium text-muted border border-line shadow-sm">
-            {lang === 'pl' ? 'Źródło: ' : 'Source: '}
-            {isFromDatabase
-              ? (lang === 'pl' ? 'Baza danych Supabase' : 'Supabase Database')
-              : (lang === 'pl' ? 'Dane demo (połącz z bazą danych)' : 'Demo data (connect to database)')}
+            {lang === 'pl' ? 'Baza danych Supabase' : 'Supabase Database'}
           </span>
           <a
             href={showAdd ? '/locations' : '/locations?add=true'}

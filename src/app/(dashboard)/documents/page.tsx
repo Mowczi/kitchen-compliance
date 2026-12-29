@@ -19,22 +19,6 @@ export type LocationOption = {
   name: string
 }
 
-const fallbackDocuments: DocumentRecord[] = [
-  {
-    id: 'doc_1',
-    title: 'SANEPID Inspection Protocol',
-    category: 'SANEPID',
-    file_url: 'https://w3.org',
-    file_name: 'sanepid_protokol.pdf',
-    created_at: new Date().toISOString(),
-    locations: { name: 'Warsaw Downtown' },
-  },
-]
-
-const fallbackLocations: LocationOption[] = [
-  { id: 'loc_1', name: 'Warsaw Downtown' },
-]
-
 async function saveMaintenanceRecordAction(formData: FormData) {
   'use server'
   const title = formData.get('title') as string
@@ -73,8 +57,8 @@ export default async function DocumentsPage({
   const langCookie = cookieStore.get('lang')?.value
   const lang: 'en' | 'pl' = langCookie === 'pl' ? 'pl' : 'en'
 
-  let documents: DocumentRecord[] = fallbackDocuments
-  let locations: LocationOption[] = fallbackLocations
+  let documents: DocumentRecord[] = []
+  let locations: LocationOption[] = []
   let isFromDatabase = false
   let dbDebugError: string | null = uploadError
 
@@ -86,7 +70,7 @@ export default async function DocumentsPage({
       .select('id, name')
       .order('name')
 
-    if (!locsError && locsData && locsData.length > 0) {
+    if (!locsError && locsData) {
       locations = locsData as LocationOption[]
     }
 
@@ -95,9 +79,11 @@ export default async function DocumentsPage({
       .select('*')
       .order('created_at', { ascending: false })
 
-    if (docsError && !dbDebugError) {
-      dbDebugError = `Błąd odczytu tabeli documents: ${docsError.message}`
-    } else if (docsData && docsData.length > 0) {
+    if (docsError) {
+      if (!dbDebugError) {
+        dbDebugError = `Błąd odczytu tabeli documents: ${docsError.message}`
+      }
+    } else if (docsData) {
       documents = docsData.map((doc) => {
         const matchedLoc = locations.find((l) => l.id === doc.location_id)
         return {

@@ -1,5 +1,4 @@
 import { AppShell } from "@/components/shell/app-shell";
-import { getDashboardData } from "@/lib/demo-data";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -27,14 +26,16 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  // Still using demo data for organization, override user with authUser email
-  const { organization, user: demoUser } = getDashboardData();
   const email = authUser.email || "";
+  const organization = {
+    id: "",
+    name: "",
+  };
   const user = {
-    ...demoUser,
+    id: authUser.id,
     name: email,
-    email: email,
-    initials: email.substring(0, 2).toUpperCase(),
+    role: "Admin",
+    initials: email ? email.substring(0, 2).toUpperCase() : "",
   };
 
   return (

@@ -3,7 +3,9 @@ export type NavIconName =
   | "locations"
   | "equipment"
   | "documents"
-  | "maintenance";
+  | "maintenance"
+  | "contractors"
+  | "billing";
 
 export type NavItem = {
   href: string;
@@ -12,9 +14,11 @@ export type NavItem = {
 };
 
 export const navItems: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: "dashboard" },
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/locations", label: "Locations", icon: "locations" },
   { href: "/equipment", label: "Equipment & Tasks", icon: "equipment" },
   { href: "/documents", label: "Documents", icon: "documents" },
   { href: "/maintenance", label: "Maintenance Schedule", icon: "maintenance" },
+  { href: "/contractors", label: "Contractors", icon: "contractors" },
+  { href: "/billing", label: "Billing & Plan", icon: "billing" },
 ];

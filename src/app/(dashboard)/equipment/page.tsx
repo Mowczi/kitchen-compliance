@@ -20,68 +20,6 @@ export type EquipmentRecord = {
   } | null
 }
 
-const fallbackLocations = [
-  { id: 'loc_waw_centrum', name: 'Warsaw Center' },
-  { id: 'loc_krk_kazimierz', name: 'Krakow Kazimierz' },
-  { id: 'loc_wro_rynek', name: 'Wroclaw Market Square' },
-  { id: 'loc_gdn_dlugi', name: 'Gdansk Long Market' },
-  { id: 'loc_poz_rynek', name: 'Poznan Old Market' },
-  { id: 'loc_ldz_manufaktura', name: 'Lodz Manufaktura' },
-]
-
-const fallbackEquipment: EquipmentRecord[] = [
-  {
-    id: 'eq_1',
-    name: 'Main Kitchen Hood (Ventilation)',
-    category: 'Ventilation',
-    location_id: 'loc_waw_centrum',
-    locations: { name: 'Warsaw Center' },
-    status: 'overdue',
-    serial_number: 'VENT-2024-01',
-    vendor: 'Vent-Service Ltd.',
-  },
-  {
-    id: 'eq_2',
-    name: 'Grease Trap 500L',
-    category: 'Sanitary / Drains',
-    location_id: 'loc_krk_kazimierz',
-    locations: { name: 'Krakow Kazimierz' },
-    status: 'overdue',
-    serial_number: 'FAT-992-KRK',
-    vendor: 'EcoFat Krakow',
-  },
-  {
-    id: 'eq_3',
-    name: 'Refrigeration Unit (Freezer Room)',
-    category: 'Refrigeration',
-    location_id: 'loc_wro_rynek',
-    locations: { name: 'Wroclaw Market Square' },
-    status: 'expiring',
-    serial_number: 'FRIGO-881-WRO',
-    vendor: 'Frigo-Tech',
-  },
-  {
-    id: 'eq_4',
-    name: 'Gas Pipeline & Shut-off Valves',
-    category: 'Gas & Fire Safety',
-    location_id: 'loc_poz_rynek',
-    locations: { name: 'Poznan Old Market' },
-    status: 'compliant',
-    serial_number: 'GAS-554-POZ',
-    vendor: 'Gaz-Tech Service',
-  },
-  {
-    id: 'eq_5',
-    name: 'Hood Fire Suppression System (Ansul)',
-    category: 'Fire Safety',
-    location_id: 'loc_ldz_manufaktura',
-    locations: { name: 'Lodz Manufaktura' },
-    status: 'compliant',
-    serial_number: 'FIRE-112-LDZ',
-    vendor: 'FireGuard Poland',
-  },
-]
-
 async function addEquipment(formData: FormData) {
   'use server'
 
@@ -133,8 +71,7 @@ export default async function EquipmentPage({
     subtitleFilter: (name: string) => `Filtrowanie dla lokalizacji: ${name}`,
     subtitleDefault: 'Okap kuchenne, pułapki tłuszczowe, instalacje gazowe, sprzęt przeciwpożarowy i powiązane zadania.',
     showAll: '← Pokaż cały sprzęt',
-    sourceDb: 'Źródło: Baza danych Supabase',
-    sourceDemo: 'Źródło: Dane demo (połącz z bazą danych)',
+    sourceDb: 'Baza danych Supabase',
     closeForm: 'Zamknij formularz',
     addEquipmentBtn: '+ Dodaj sprzęt',
     addEquipmentHeading: 'Dodaj nowy sprzęt / zasób',
@@ -171,8 +108,7 @@ export default async function EquipmentPage({
     subtitleFilter: (name: string) => `Filtering for location: ${name}`,
     subtitleDefault: 'Kitchen hoods, grease traps, gas installations, fire safety equipment, and related tasks.',
     showAll: '← Show all equipment',
-    sourceDb: 'Source: Supabase Database',
-    sourceDemo: 'Source: Demo data (connect to database)',
+    sourceDb: 'Supabase Database',
     closeForm: 'Close form',
     addEquipmentBtn: '+ Add Equipment',
     addEquipmentHeading: 'Add New Equipment / Asset',
@@ -205,9 +141,8 @@ export default async function EquipmentPage({
     emptyMessage: 'No equipment found for this location or database. Use the "+ Add Equipment" button above.',
   }
 
-  let equipmentList: EquipmentRecord[] = fallbackEquipment
-  let locationsList = fallbackLocations
-  let isFromDatabase = false
+  let equipmentList: EquipmentRecord[] = []
+  let locationsList: { id: string; name: string }[] = []
   let fetchErrorMsg: string | null = null
 
   try {
@@ -221,9 +156,8 @@ export default async function EquipmentPage({
 
     if (eqError) {
       fetchErrorMsg = eqError.message
-    } else if (eqData && eqData.length > 0) {
+    } else if (eqData) {
       equipmentList = eqData as EquipmentRecord[]
-      isFromDatabase = true
     }
 
     // Fetch locations for filter and form
@@ -232,12 +166,12 @@ export default async function EquipmentPage({
       .select('id, name')
       .order('name', { ascending: true })
 
-    if (!locError && locData && locData.length > 0) {
+    if (!locError && locData) {
       locationsList = locData
     }
   } catch (err: any) {
     fetchErrorMsg = err?.message || String(err)
-    console.warn('Supabase fetch failed for equipment/locations, falling back to demo data:', err)
+    console.warn('Supabase fetch failed for equipment/locations:', err)
   }
 
   // Filter if location query param is present
@@ -274,7 +208,7 @@ export default async function EquipmentPage({
             </a>
           )}
           <span className="inline-flex items-center rounded-md bg-card px-3 py-1.5 text-xs font-medium text-muted border border-line shadow-sm">
-            {isFromDatabase ? t.sourceDb : t.sourceDemo}
+            {t.sourceDb}
           </span>
           <a
             href={showAdd ? (filterLocationId ? `/equipment?location=${filterLocationId}` : '/equipment') : (filterLocationId ? `/equipment?location=${filterLocationId}&add=true` : '/equipment?add=true')}

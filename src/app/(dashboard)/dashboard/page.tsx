@@ -6,7 +6,6 @@ import { UrgentActionsTable } from "@/components/dashboard/urgent-actions-table"
 import { ReportActions } from "@/components/dashboard/report-actions";
 import { SendEmailAlertButton } from "@/components/SendEmailAlertButton";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { getDashboardData } from "@/lib/demo-data";
 import type { DashboardData, ComplianceStatus } from "@/lib/types";
 import { calculateComplianceStatus } from "@/lib/format";
 import { getLangFromCookie, translations } from "@/lib/i18n";
@@ -17,7 +16,17 @@ export default async function DashboardPage() {
   const lang = getLangFromCookie(cookieStore.get('lang')?.value)
   const t = translations[lang]
 
-  let dashboardData: DashboardData = getDashboardData()
+  let dashboardData: DashboardData = {
+    organization: { id: '', name: '' },
+    user: { id: '', name: '', role: '', initials: '' },
+    kpis: {
+      totalLocations: 0,
+      compliantPercent: 0,
+      expiringSoon: 0,
+      overdueOrMissing: 0,
+    },
+    urgentActions: [],
+  }
   let locs: any[] = []
   let equipment: any[] = []
   let maintenance: any[] = []
@@ -55,7 +64,7 @@ export default async function DashboardPage() {
     })
 
     if (locs.length > 0 || equipment.length > 0 || maintenance.length > 0) {
-      const totalLocations = locs.length || 6
+      const totalLocations = locs.length
 
       let compliantCount = locs.filter((l) => l.status === 'compliant').length
       let expiringCount = locs.filter((l) => l.status === 'expiring').length + maintenance.filter((m: any) => m.status === 'expiring').length + equipment.filter((e: any) => e.status === 'expiring').length
@@ -67,47 +76,47 @@ export default async function DashboardPage() {
 
       const totalItems = totalLocations + equipment.length + maintenance.length
       const compliantTotal = compliantCount + equipment.filter((e: any) => e.status === 'compliant').length + maintenance.filter((m: any) => m.status === 'compliant').length
-      const compliantPercent = totalItems > 0 ? Math.round((compliantTotal / totalItems) * 100) : 88
+      const compliantPercent = totalItems > 0 ? Math.round((compliantTotal / totalItems) * 100) : 0
 
       const urgentActions = [
         ...maintenance
           .filter((m: any) => m.status === 'overdue' || m.status === 'due_today' || m.status === 'expiring')
           .map((m: any) => ({
             id: m.id,
-            locationId: m.equipment?.location_id || 'loc_waw_centrum',
-            locationName: m.equipment?.locations?.name || 'Warszawa Centrum',
+            locationId: m.equipment?.location_id || '',
+            locationName: m.equipment?.locations?.name || '',
             requirement: m.title,
             vendorName: m.technician || 'External Service',
-            dueDate: m.service_date || m.due_date || '2026-12-31',
+            dueDate: m.service_date || m.due_date || '',
             status: m.status as ComplianceStatus,
           })),
         ...equipment
           .filter((e: any) => e.status === 'overdue' || e.status === 'due_today' || e.status === 'expiring')
           .map((e: any) => ({
             id: e.id,
-            locationId: e.location_id || 'loc_waw_centrum',
-            locationName: e.locations?.name || 'Warszawa Centrum',
+            locationId: e.location_id || '',
+            locationName: e.locations?.name || '',
             requirement: e.name,
             vendorName: e.vendor || 'Technical Service',
-            dueDate: e.created_at ? e.created_at.split('T')[0] : '2026-12-31',
+            dueDate: e.created_at ? e.created_at.split('T')[0] : '',
             status: e.status as ComplianceStatus,
           })),
       ]
 
       dashboardData = {
-        organization: dashboardData.organization,
-        user: dashboardData.user,
+        organization: { id: '', name: '' },
+        user: { id: '', name: '', role: '', initials: '' },
         kpis: {
           totalLocations,
           compliantPercent,
           expiringSoon: expiringCount,
           overdueOrMissing: overdueOrMissing,
         },
-        urgentActions: urgentActions.length > 0 ? urgentActions : dashboardData.urgentActions,
+        urgentActions: urgentActions,
       }
     }
   } catch (err) {
-    console.warn('Supabase fetch failed on dashboard, falling back to demo data:', err)
+    console.warn('Supabase fetch failed on dashboard:', err)
   }
 
   // Detect unassigned locations if not already populated
