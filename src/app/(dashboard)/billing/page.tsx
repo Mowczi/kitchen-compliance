@@ -41,7 +41,7 @@ export default async function BillingPage() {
 
   return (
     <BillingClient
-      currentPlan={currentPlan}
+      currentPlan={currentPlan as "starter" | "growth" | "business" | "enterprise"}
       status={status}
       maxLocations={maxLocations}
       locationsCount={locationsCount}
