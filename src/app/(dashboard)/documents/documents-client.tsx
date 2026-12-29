@@ -470,9 +470,11 @@ export default function DocumentsClient({
                               </svg>
                             </a>
                           </>
-                        )}
-                        {!doc.file_url && <span className="text-xs text-muted">{t.noFile}</span>}
-                      </td>
+                          )}
+  {!doc.file_url && <span className="text-xs text-muted">{t.noFile}</span>}
+  </div>
+</td>
+
                     </tr>
                   )
                 })}
