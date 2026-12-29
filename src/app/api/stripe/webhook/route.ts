@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
           plan_tier: planTier,
           max_locations: maxLocations,
           status: subscription.status,
-          current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
+          current_period_end: new Date(((subscription as any).current_period_end ?? subscription.items?.data?.[0]?.current_period_end) * 1000).toISOString(),
           updated_at: new Date().toISOString(),
         })
         .or(`stripe_subscription_id.eq.${subscription.id},stripe_customer_id.eq.${subscription.customer}`);

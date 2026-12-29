@@ -27,7 +27,7 @@ export default async function BillingPage() {
       .single();
 
     if (subscription) {
-      currentPlan = subscription.plan_tier ?? 'starter';
+      currentPlan = (subscription.plan_tier ?? 'starter') as 'starter' | 'growth' | 'business' | 'enterprise';
       status = subscription.status ?? 'trialing';
       maxLocations = subscription.max_locations ?? 3;
     }
