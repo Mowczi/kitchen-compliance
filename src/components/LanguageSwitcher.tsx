@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import type { Language } from '@/lib/i18n';
 
@@ -9,7 +8,6 @@ type LanguageSwitcherProps = {
 };
 
 export default function LanguageSwitcher({ currentLang: initialLang }: LanguageSwitcherProps) {
-  const router = useRouter();
   const [currentLang, setCurrentLang] = useState<Language>(initialLang || 'en');
 
   useEffect(() => {
@@ -27,34 +25,34 @@ export default function LanguageSwitcher({ currentLang: initialLang }: LanguageS
   const switchLanguage = (lang: Language) => {
     document.cookie = `lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
     setCurrentLang(lang);
-    router.refresh();
+    window.location.reload();
   };
 
   return (
-    <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg border border-neutral-200 dark:border-neutral-700">
+    <div className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 p-1">
       <button
+        type="button"
         onClick={() => switchLanguage('en')}
-        className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5 ${
+        className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
           currentLang === 'en'
-            ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-sm'
-            : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+            ? 'bg-white text-neutral-900 shadow-sm'
+            : 'text-neutral-600 hover:text-neutral-900'
         }`}
         title="English"
       >
-        <span>🇬🇧</span>
-        <span>EN</span>
+        EN
       </button>
       <button
+        type="button"
         onClick={() => switchLanguage('pl')}
-        className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5 ${
+        className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
           currentLang === 'pl'
-            ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-sm'
-            : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+            ? 'bg-white text-neutral-900 shadow-sm'
+            : 'text-neutral-600 hover:text-neutral-900'
         }`}
         title="Polski"
       >
-        <span>🇵🇱</span>
-        <span>PL</span>
+        PL
       </button>
     </div>
   );
