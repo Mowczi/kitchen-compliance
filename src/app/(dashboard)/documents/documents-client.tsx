@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { DocumentRecord, LocationOption } from './page'
 import { uploadDocument } from './actions'
+import { translateCategory } from '@/lib/i18n'
+
 
 type DocumentsClientProps = {
   initialDocuments: DocumentRecord[]
@@ -429,13 +431,14 @@ export default function DocumentsClient({
                       <td className="py-4 px-6 font-medium text-ink">{doc.title}</td>
                       <td className="py-4 px-6">
                         <span className="inline-flex items-center rounded-md bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
-                          {doc.category || t.generalCategory}
+                          {doc.category ? translateCategory(doc.category, lang) : t.generalCategory}
                         </span>
                       </td>
                       <td className="py-4 px-6 text-muted">{locationName}</td>
                       <td className="py-4 px-6 text-xs text-muted font-mono">{doc.file_name}</td>
                       <td className="py-4 px-6 text-xs text-muted">{formattedDate}</td>
-                      <td className="py-4 px-6 text-right space-x-2">
+                      <td className="py-4 px-6 text-right">
+  <div className="inline-flex flex-wrap items-center justify-end gap-2">
                         {doc.file_url && (
                           <>
                             <button
