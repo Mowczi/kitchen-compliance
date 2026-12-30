@@ -326,7 +326,7 @@ export default async function ContractorsPage({
               <tbody className="divide-y divide-line">
                 {contractors.map((c) => {
                   const loc = locations.find((l) => l.id === c.location_id)
-                  const tokenObj = tokens.find((t) => t.contractor_id === c.id)
+                  const tokenObj = tokens.find((t) => t.contractor_id === c.id && !t.used_at)
                   const uploadUrl = tokenObj ? `/upload/${tokenObj.token}` : null
 
                   const handleGenToken = generateToken.bind(null, c.id)
