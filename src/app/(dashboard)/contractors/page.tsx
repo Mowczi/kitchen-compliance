@@ -40,26 +40,27 @@ export default async function ContractorsPage({
 
   const editingContractor = editId ? contractors.find((c) => c.id === editId) : null
 
-  async function createContractor(formData: FormData) {
+    async function createContractor(formData: FormData) {
     'use server'
     const name = formData.get('name') as string
     const email = formData.get('email') as string
     const phone = formData.get('phone') as string
-    const location_id = formData.get('location_id') as string
     const contact_person = formData.get('contact_person') as string
 
     const sb = await createClient()
     const { data: { user } } = await sb.auth.getUser()
 
-    await sb.from('contractors').insert({
+    const { error } = await sb.from('contractors').insert({
       user_id: user?.id,
       company_name: name,
-      name,
+      contact_person: contact_person || null,
       email: email || null,
       phone: phone || null,
-      location_id: location_id || null,
-      contact_person: contact_person || null,
     })
+
+    if (error) {
+      redirect(`/contractors?error=${encodeURIComponent(error.message)}`)
+    }
     redirect('/contractors')
   }
 
