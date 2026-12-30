@@ -49,7 +49,11 @@ export default async function ContractorsPage({
     const contact_person = formData.get('contact_person') as string
 
     const sb = await createClient()
+    const { data: { user } } = await sb.auth.getUser()
+
     await sb.from('contractors').insert({
+      user_id: user?.id,
+      company_name: name,
       name,
       email: email || null,
       phone: phone || null,
@@ -58,6 +62,7 @@ export default async function ContractorsPage({
     })
     redirect('/contractors')
   }
+
 
   async function updateContractor(formData: FormData) {
     'use server'
