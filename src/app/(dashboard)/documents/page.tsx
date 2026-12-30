@@ -83,14 +83,29 @@ export default async function DocumentsPage({
       if (!dbDebugError) {
         dbDebugError = `Błąd odczytu tabeli documents: ${docsError.message}`
       }
-    } else if (docsData) {
-      documents = docsData.map((doc) => {
-        const matchedLoc = locations.find((l) => l.id === doc.location_id)
-        return {
-          ...doc,
-          locations: matchedLoc ? { name: matchedLoc.name } : null,
-        }
-      }) as DocumentRecord[]
+        } else if (docsData) {
+      documents = await Promise.all(
+        docsData.map(async (doc) => {
+          const matchedLoc = locations.find((l) => l.id === doc.location_id)
+          let resolvedUrl = doc.file_url
+
+          if (doc.file_url && doc.file_url.includes('/documents/')) {
+            const storagePath = decodeURIComponent(doc.file_url.split('/documents/')[1].split('?')[0])
+            const { data: signedData } = await supabase.storage
+              .from('documents')
+              .createSignedUrl(storagePath, 3600)
+            if (signedData?.signedUrl) {
+              resolvedUrl = signedData.signedUrl
+            }
+          }
+
+          return {
+            ...doc,
+            file_url: resolvedUrl,
+            locations: matchedLoc ? { name: matchedLoc.name } : null,
+          }
+        })
+      ) as DocumentRecord[]
       isFromDatabase = true
     }
   } catch (err: unknown) {
