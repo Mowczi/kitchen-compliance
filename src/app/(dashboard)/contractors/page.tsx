@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { getLangFromCookie } from '@/lib/i18n'
 import { connection } from 'next/server'
 import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton'
+import { CopyButton } from './copy-button'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
@@ -88,12 +89,14 @@ export default async function ContractorsPage({
     redirect('/contractors')
   }
 
-  async function generateToken(contractorId: string) {
+    async function generateToken(contractorId: string) {
     'use server'
     const sb = await createClient()
+    const { data: { user } } = await sb.auth.getUser()
     const token = crypto.randomUUID()
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     await sb.from('contractor_upload_tokens').insert({
+      user_id: user?.id,
       contractor_id: contractorId,
       token,
       expires_at: expiresAt,
@@ -332,7 +335,7 @@ export default async function ContractorsPage({
                   return (
                     <tr key={c.id} className="hover:bg-canvas/50 transition-colors">
                       <td className="p-4 font-medium">
-                        <div>{c.name}</div>
+                       <div>{c.company_name || c.name}</div>
                         {c.contact_person && (
                           <div className="text-xs text-muted font-normal">{c.contact_person}</div>
                         )}
@@ -353,6 +356,10 @@ export default async function ContractorsPage({
                               value={`${typeof window !== 'undefined' ? window.location.origin : ''}${uploadUrl}`}
                               className="w-48 bg-canvas border border-line rounded px-2 py-1 text-xs text-muted truncate"
                             />
+                            <CopyButton
+                              url={`${typeof window !== 'undefined' ? window.location.origin : ''}${uploadUrl}`}
+                              lang={lang}
+                            />
                             <a
                               href={uploadUrl}
                               target="_blank"
@@ -368,7 +375,7 @@ export default async function ContractorsPage({
                               type="submit"
                               className="rounded bg-canvas border border-line px-3 py-1 text-xs font-medium text-ink hover:bg-line/50 transition-colors"
                             >
-                              {isPl ? 'Generuj link' : 'Generate Link'}
+                              {isPl ? 'Generuj link przesyłania' : 'Generate Upload Link'}
                             </button>
                           </form>
                         )}
