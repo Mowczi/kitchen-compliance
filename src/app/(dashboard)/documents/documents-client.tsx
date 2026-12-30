@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react'
 import { DocumentRecord, LocationOption } from './page'
 import { uploadDocument } from './actions'
 import { translateCategory } from '@/lib/i18n'
-
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton'
+import { createClient } from '@/lib/supabase/client'
 
 type DocumentsClientProps = {
   initialDocuments: DocumentRecord[]
@@ -19,7 +20,7 @@ const translations = {
   en: {
     close: 'Close',
     successSaved: 'Record successfully verified and saved to maintenance records!',
-    errorAnalysis: 'Error during AI document analysis',
+    errorAnalysis: 'Could not analyze the PDF file. Please ensure the document is a valid PDF.',
     errorGeneric: 'An error occurred during analysis',
     errorSaving: 'Error saving to database',
     title: 'Documents',
@@ -62,11 +63,14 @@ const translations = {
     analyzeWithAi: 'Analyze with AI',
     pdfPreview: 'PDF Preview',
     noFile: 'No file',
+    edit: 'Edit',
+    editDocument: 'Edit Document',
+    update: 'Update',
   },
   pl: {
     close: 'Zamknij',
     successSaved: 'Rekord został pomyślnie zweryfikowany i zapisany w rejestrze przeglądów!',
-    errorAnalysis: 'Błąd podczas analizy dokumentu przez AI',
+    errorAnalysis: 'Nie udało się przeanalizować pliku PDF. Upewnij się, że dokument jest poprawnym plikiem PDF.',
     errorGeneric: 'Wystąpił błąd podczas analizy',
     errorSaving: 'Błąd podczas zapisywania do bazy danych',
     title: 'Dokumenty',
@@ -109,6 +113,9 @@ const translations = {
     analyzeWithAi: 'Analizuj z AI',
     pdfPreview: 'Podgląd PDF',
     noFile: 'Brak pliku',
+    edit: 'Edytuj',
+    editDocument: 'Edytuj dokument',
+    update: 'Zaktualizuj',
   },
 } as const
 
@@ -124,6 +131,7 @@ export default function DocumentsClient({
   const localeString = lang === 'pl' ? 'pl-PL' : 'en-US'
 
   const [analyzingId, setAnalyzingId] = useState<string | null>(null)
+  const [editingDoc, setEditingDoc] = useState<DocumentRecord | null>(null)
   const [verificationData, setVerificationData] = useState<{
     title: string
     service_company: string
@@ -145,9 +153,16 @@ export default function DocumentsClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fileUrl: doc.file_url }),
       })
-      const json = await res.json()
-      if (!res.ok) {
-        throw new Error(json.error || t.errorAnalysis)
+      
+      let json: any
+      try {
+        json = await res.json()
+      } catch {
+        throw new Error(t.errorAnalysis)
+      }
+
+      if (!res.ok || json.error) {
+        throw new Error(t.errorAnalysis)
       }
 
       const aiData = json.data || {}
@@ -159,9 +174,50 @@ export default function DocumentsClient({
         location_id: doc.location_id || initialLocations[0]?.id || '',
       })
     } catch (err: any) {
-      setErrorMessage(err.message || t.errorGeneric)
+      let msg = err.message || t.errorGeneric
+      if (typeof msg === 'string' && (msg.trim().startsWith('{') || msg.includes('"error":') || msg.includes('"message":'))) {
+        msg = t.errorAnalysis
+      }
+      setErrorMessage(msg)
     } finally {
       setAnalyzingId(null)
+    }
+  }
+
+  async function handleDeleteDocument(id: string) {
+    setErrorMessage(null)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.from('documents').delete().eq('id', id)
+      if (error) throw error
+      window.location.reload()
+    } catch (err: any) {
+      setErrorMessage(err.message || t.errorSaving)
+    }
+  }
+
+  async function handleUpdateDocument(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!editingDoc) return
+    const form = e.currentTarget
+    const formData = new FormData(form)
+    const title = formData.get('title') as string
+    const category = formData.get('category') as string
+    const location_id = formData.get('location_id') as string
+
+    setErrorMessage(null)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase
+        .from('documents')
+        .update({ title, category, location_id: location_id || null })
+        .eq('id', editingDoc.id)
+
+      if (error) throw error
+      setEditingDoc(null)
+      window.location.reload()
+    } catch (err: any) {
+      setErrorMessage(err.message || t.errorSaving)
     }
   }
 
@@ -287,6 +343,79 @@ export default function DocumentsClient({
             </div>
           </form>
         </section>
+      )}
+
+      {/* Edit Document Modal */}
+      {editingDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-2xl space-y-6">
+            <div className="flex items-center justify-between border-b border-line pb-4">
+              <h2 className="text-lg font-semibold text-ink">{t.editDocument}</h2>
+              <button
+                onClick={() => setEditingDoc(null)}
+                className="text-muted hover:text-ink text-sm font-semibold p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateDocument} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1">{t.docTitle}</label>
+                <input
+                  type="text"
+                  name="title"
+                  defaultValue={editingDoc.title}
+                  required
+                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1">{t.category}</label>
+                <input
+                  type="text"
+                  name="category"
+                  defaultValue={editingDoc.category || ''}
+                  placeholder={t.categoryPlaceholder}
+                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1">{t.location}</label>
+                <select
+                  name="location_id"
+                  defaultValue={editingDoc.location_id || ''}
+                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  <option value="">{t.selectLocation}</option>
+                  {initialLocations.map((loc) => (
+                    <option key={loc.id} value={loc.id}>
+                      {loc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-line">
+                <button
+                  type="button"
+                  onClick={() => setEditingDoc(null)}
+                  className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-canvas transition-colors"
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-accent px-5 py-2 text-sm font-medium text-white shadow-sm hover:bg-accent/90 transition-colors"
+                >
+                  {t.update}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* AI Verification Modal / Form Overlay */}
@@ -438,43 +567,53 @@ export default function DocumentsClient({
                       <td className="py-4 px-6 text-xs text-muted font-mono">{doc.file_name}</td>
                       <td className="py-4 px-6 text-xs text-muted">{formattedDate}</td>
                       <td className="py-4 px-6 text-right">
-  <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                        {doc.file_url && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleAnalyzeDocument(doc)}
-                              disabled={isAnalyzing}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-emerald-700 transition-colors disabled:opacity-50"
-                            >
-                              {isAnalyzing ? (
-                                <span>{t.analyzing}</span>
-                              ) : (
-                                <>
-                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                                  </svg>
-                                  <span>{t.analyzeWithAi}</span>
-                                </>
-                              )}
-                            </button>
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleAnalyzeDocument(doc)}
+                            disabled={isAnalyzing || !doc.file_url}
+                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                          >
+                            {isAnalyzing ? (
+                              <span>{t.analyzing}</span>
+                            ) : (
+                              <>
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                                </svg>
+                                <span>{t.analyzeWithAi}</span>
+                              </>
+                            )}
+                          </button>
+
+                          {doc.file_url && (
                             <a
                               href={doc.file_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-accent/90 transition-colors"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-accent/90 transition-colors"
                             >
                               <span>{t.pdfPreview}</span>
                               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                               </svg>
                             </a>
-                          </>
                           )}
-  {!doc.file_url && <span className="text-xs text-muted">{t.noFile}</span>}
-  </div>
-</td>
 
+                          <button
+                            type="button"
+                            onClick={() => setEditingDoc(doc)}
+                            className="text-xs font-medium text-ink hover:underline px-1 py-1.5"
+                          >
+                            {t.edit}
+                          </button>
+
+                          <ConfirmDeleteButton
+                            lang={lang}
+                            onConfirm={() => handleDeleteDocument(doc.id)}
+                          />
+                        </div>
+                      </td>
                     </tr>
                   )
                 })}

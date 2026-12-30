@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { StatusBadge } from '@/components/dashboard/status-badge'
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton'
 import type { ComplianceStatus } from '@/lib/types'
 import { revalidatePath } from 'next/cache'
 import { connection } from 'next/server'
@@ -69,6 +70,69 @@ async function addLocation(formData: FormData) {
   redirect('/locations')
 }
 
+async function updateLocation(formData: FormData) {
+  'use server'
+
+  const id = formData.get('id') as string
+  const name = formData.get('name') as string
+  const city = formData.get('city') as string
+  const address = formData.get('address') as string
+  const type = formData.get('type') as string || 'Restaurant'
+  const status = (formData.get('status') as ComplianceStatus) || 'compliant'
+
+  if (!id || !name) return
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('locations').update({
+    name,
+    address,
+    city,
+    type,
+    status,
+  }).eq('id', id)
+
+  if (error) {
+    redirect(`/locations?edit=${id}&error=${encodeURIComponent(error.message)}`)
+  }
+
+  revalidatePath('/locations')
+  redirect('/locations')
+}
+
+async function deleteLocation(formData: FormData) {
+  'use server'
+
+  const id = formData.get('id') as string
+  if (!id) return
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('locations').delete().eq('id', id)
+
+  if (error) {
+    redirect(`/locations?error=${encodeURIComponent(error.message)}`)
+  }
+
+  revalidatePath('/locations')
+  redirect('/locations')
+}
+
+function getDisplayType(type?: string, lang?: string) {
+  const t = type || 'Restaurant'
+  if (lang !== 'pl') return t
+  switch (t) {
+    case 'Restaurant':
+      return 'Restauracja'
+    case 'Central Kitchen':
+      return 'Kuchnia centralna'
+    case 'Hotel Kitchen':
+      return 'Kuchnia hotelowa'
+    case 'Catering':
+      return 'Catering'
+    default:
+      return t
+  }
+}
+
 export default async function LocationsPage({
   searchParams,
 }: {
@@ -80,6 +144,7 @@ export default async function LocationsPage({
 
   const resolvedSearchParams = await searchParams
   const showAdd = resolvedSearchParams.add === 'true'
+  const editId = typeof resolvedSearchParams.edit === 'string' ? resolvedSearchParams.edit : null
   const actionError = typeof resolvedSearchParams.error === 'string' ? resolvedSearchParams.error : null
 
   let locations: LocationRecord[] = []
@@ -101,6 +166,8 @@ export default async function LocationsPage({
     fetchErrorMsg = err?.message || String(err)
     console.warn('Supabase fetch failed:', err)
   }
+
+  const locationToEdit = editId ? locations.find((l) => l.id === editId) : null
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
@@ -214,6 +281,90 @@ export default async function LocationsPage({
         </section>
       )}
 
+      {locationToEdit && (
+        <section className="rounded-xl border border-line bg-card p-6 shadow-sm">
+          <h2 className="text-lg font-medium text-ink mb-4">
+            {lang === 'pl' ? `Edytuj lokalizację: ${locationToEdit.name}` : `Edit Location: ${locationToEdit.name}`}
+          </h2>
+          <form action={updateLocation} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <input type="hidden" name="id" value={locationToEdit.id} />
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">
+                {lang === 'pl' ? 'Nazwa lokalizacji *' : 'Location Name *'}
+              </label>
+              <input
+                type="text"
+                name="name"
+                defaultValue={locationToEdit.name}
+                required
+                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">
+                {lang === 'pl' ? 'Miasto' : 'City'}
+              </label>
+              <input
+                type="text"
+                name="city"
+                defaultValue={locationToEdit.city || ''}
+                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">
+                {lang === 'pl' ? 'Adres' : 'Address'}
+              </label>
+              <input
+                type="text"
+                name="address"
+                defaultValue={locationToEdit.address || ''}
+                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">
+                {lang === 'pl' ? 'Typ lokalizacji' : 'Location Type'}
+              </label>
+              <input
+                type="text"
+                name="type"
+                defaultValue={locationToEdit.type || 'Restaurant'}
+                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">
+                {lang === 'pl' ? 'Status' : 'Status'}
+              </label>
+              <select
+                name="status"
+                defaultValue={locationToEdit.status}
+                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+              >
+                <option value="compliant">{lang === 'pl' ? 'Zgodny' : 'Compliant'}</option>
+                <option value="expiring">{lang === 'pl' ? 'Wygasający' : 'Expiring'}</option>
+                <option value="overdue">{lang === 'pl' ? 'Zaległy' : 'Overdue'}</option>
+              </select>
+            </div>
+            <div className="flex items-end gap-2">
+              <a
+                href="/locations"
+                className="w-1/2 rounded-lg border border-line px-4 py-2 text-center text-sm font-medium text-muted hover:bg-canvas transition-colors"
+              >
+                {lang === 'pl' ? 'Anuluj' : 'Cancel'}
+              </a>
+              <button
+                type="submit"
+                className="w-1/2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-accent/90 transition-colors"
+              >
+                {lang === 'pl' ? 'Zapisz zmiany' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
       <div className="overflow-hidden rounded-xl border border-line bg-card shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -230,7 +381,7 @@ export default async function LocationsPage({
               {locations.map((loc) => (
                 <tr key={loc.id} className="hover:bg-canvas/40 transition-colors">
                   <td className="px-6 py-4 font-medium text-ink">{loc.name}</td>
-                  <td className="px-6 py-4 text-muted">{loc.type || 'Restaurant'}</td>
+                  <td className="px-6 py-4 text-muted">{getDisplayType(loc.type, lang)}</td>
                   <td className="px-6 py-4 text-muted">
                     {loc.city ? `${loc.city}, ` : ''}{loc.address || (lang === 'pl' ? 'Brak adresu' : 'No address')}
                   </td>
@@ -238,12 +389,24 @@ export default async function LocationsPage({
                     <StatusBadge status={loc.status} lang={lang} />
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <a
-                      href={`/equipment?location=${loc.id}`}
-                      className="text-xs font-medium text-accent hover:underline"
-                    >
-                      {lang === 'pl' ? 'Sprzęt i zadania &rarr;' : 'Equipment & Tasks &rarr;'}
-                    </a>
+                    <div className="flex items-center justify-end gap-3">
+                      <a
+                        href={`/equipment?location=${loc.id}`}
+                        className="text-xs font-medium text-accent hover:underline"
+                      >
+                        {lang === 'pl' ? 'Sprzęt →' : 'Equipment →'}
+                      </a>
+                      <a
+                        href={`/locations?edit=${loc.id}`}
+                        className="text-xs font-medium text-ink hover:underline"
+                      >
+                        {lang === 'pl' ? 'Edytuj' : 'Edit'}
+                      </a>
+                      <form action={deleteLocation}>
+                        <input type="hidden" name="id" value={loc.id} />
+                        <ConfirmDeleteButton lang={lang} />
+                      </form>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -140,7 +140,7 @@ export default async function DashboardPage() {
             {t.dashboard.description}
           </p>
         </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <SendEmailAlertButton lang={lang} />
           <ReportActions lang={lang} />
         </div>

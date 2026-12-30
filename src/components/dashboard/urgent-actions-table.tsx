@@ -28,8 +28,8 @@ export function UrgentActionsTable({ actions, lang = "en" }: UrgentActionsTableP
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full text-left text-sm">
-          <thead className="bg-canvas text-xs font-medium uppercase tracking-wide text-muted">
-            <tr>
+          <thead className="text-xs font-medium uppercase tracking-wide text-muted">
+            <tr className="border-b border-line bg-canvas/50">
               <th scope="col" className="px-5 py-3 font-medium">
                 {lang === 'pl' ? "Lokalizacja" : "Location"}
               </th>
