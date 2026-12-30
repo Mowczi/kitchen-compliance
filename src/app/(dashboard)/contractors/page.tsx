@@ -353,11 +353,11 @@ export default async function ContractorsPage({
                             <input
                               type="text"
                               readOnly
-                              value={`${typeof window !== 'undefined' ? window.location.origin : ''}${uploadUrl}`}
+                              value={`${process.env.NEXT_PUBLIC_APP_URL || 'https://kitchen-compliance-five.vercel.app'}${uploadUrl}`}
                               className="w-48 bg-canvas border border-line rounded px-2 py-1 text-xs text-muted truncate"
                             />
                             <CopyButton
-                              url={`${typeof window !== 'undefined' ? window.location.origin : ''}${uploadUrl}`}
+                              url={`${process.env.NEXT_PUBLIC_APP_URL || 'https://kitchen-compliance-five.vercel.app'}${uploadUrl}`}
                               lang={lang}
                             />
                             <a
