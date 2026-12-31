@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
         from: 'KitchenCompliance <onboarding@resend.dev>',
         to: [email],
         subject: `Przypomnienie o przeglądach technicznych (${userRecords.length})`,
-        html: `<p>Masz <strong>${userRecords.length}</strong> zaległych lub zbliżających się przeglądów wymagających uwagi:</p><ul>${listHtml}</ul><p><a href="https://vercel.app">Otwórz harmonogram w KitchenCompliance</a></p>`,
+        html: `<p>Masz <strong>${userRecords.length}</strong> zaległych lub zbliżających się przeglądów wymagających uwagi:</p><ul>${listHtml}</ul><p><a href="https://kitchen-compliance-five.vercel.app/maintenance">Otwórz harmonogram w KitchenCompliance</a></p>`,
       }),
     });
 
